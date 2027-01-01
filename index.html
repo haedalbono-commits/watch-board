@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>시계 최저가 보드</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --fill: #eef1f5;
+    --ink: #12151a;
+    --ink-2: #5b6472;
+    --line: rgba(18, 21, 26, 0.08);
+    --accent: #0f4c5c;
+    --good: #0d7a5f;
+    --good-soft: rgba(13, 122, 95, 0.12);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.12);
+    --radius: 18px;
+    --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1217;
+      --surface: #181c24;
+      --fill: #222834;
+      --ink: #f3f5f8;
+      --ink-2: #9aa4b2;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #4ecdc4;
+      --good: #34d399;
+      --good-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--ink); font-family: var(--font); min-height: 100%; overflow-x: hidden; }
+  body { padding: 16px 14px calc(32px + env(safe-area-inset-bottom)); }
+  .wrap { max-width: 960px; width: 100%; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-width: 0; max-width: 100%; }
+  h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { font-size: 13px; color: var(--ink-2); margin-top: 4px; line-height: 1.45; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+  .stat { background: var(--fill); border-radius: 14px; padding: 10px; text-align: center; }
+  .stat-val { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat-lbl { font-size: 11px; color: var(--ink-2); margin-top: 2px; }
+  .tabs { display: flex; gap: 6px; background: var(--fill); padding: 4px; border-radius: 14px; }
+  .tab { flex: 1; min-height: 44px; border: 0; background: transparent; color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 700; border-radius: 10px; cursor: pointer; }
+  .tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; min-width: 0; width: 100%; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (prefers-color-scheme: dark) { .chip.active { color: #0f1217; } }
+  .model-grid { display: flex; flex-direction: column; gap: 12px; min-width: 0; width: 100%; }
+  @media (min-width: 780px) { .model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } }
+  .model-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 15px; display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: 100%; overflow: hidden; }
+  .model-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .model-head > div { min-width: 0; flex: 1 1 160px; }
+  .brand-line { font-size: 12px; font-weight: 700; color: var(--accent); }
+  .model-name { font-size: 16px; font-weight: 800; margin-top: 2px; line-height: 1.3; word-break: keep-all; }
+  .model-meta { font-size: 12px; color: var(--ink-2); margin-top: 3px; line-height: 1.4; }
+  .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+  .badge-good { background: var(--good-soft); color: var(--good); }
+  .badge-warn { background: var(--warn-soft); color: var(--warn); }
+  .badge-neutral { background: var(--fill); color: var(--ink-2); }
+  .listing-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; width: 100%; }
+  .listing-row { background: var(--fill); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; max-width: 100%; }
+  .listing-row.sold { opacity: 0.45; }
+  .listing-top { display: flex; justify-content: space-between; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0; }
+  .listing-top > div:first-child { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; min-width: 0; }
+  .rank { font-size: 12px; font-weight: 800; color: var(--accent); margin-right: 2px; }
+  .price { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; margin-left: auto; }
+  .l-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+  .caption { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+  .l-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .btn-key { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (prefers-color-scheme: dark) { .btn-key { color: #0f1217; } }
+  .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .empty { font-size: 13px; color: var(--ink-2); background: var(--fill); border-radius: 12px; padding: 12px; line-height: 1.5; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.4; }
+  th { color: var(--ink-2); font-size: 12px; font-weight: 700; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="card">
+    <h1>시계 최저가 보드</h1>
+    <p class="subtitle">세대·사이즈별로 가격대가 달라서 <strong>플래닛오션 1~4세대·구썬문을 각각 분리</strong>해 정리했어요. 2027-01-01 실제 확인 매물 기준이에요.</p>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-val">16개</div>
+        <div class="stat-lbl">세부 모델</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val" id="statActive">65건</div>
+        <div class="stat-lbl">실제 확인 매물</div>
+      </div>
+      <div class="stat">
+        <div class="stat-val">6곳</div>
+        <div class="stat-lbl">대상 플랫폼</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="board">세대별 최저가 TOP 5</button>
+    <button class="tab" data-tab="report">제보 · 승인 <span id="reportBadge" class="badge badge-warn" style="margin-left:4px;">1</span></button>
+    <button class="tab" data-tab="shorts">숏폼</button>
+    <button class="tab" data-tab="cost">비용 · 공개</button>
+  </nav>
+
+  <!-- TAB 1: WATCH BOARD (ALL <a href> LINKS ARE STATIC HTML FOR EXTERNAL OPENING) -->
+  <section id="tab-board" class="wrap" style="padding:0;gap:12px;">
+    <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
+      <div class="chips" id="brandChips">
+        <button class="chip active" data-brand="all">전체 브랜드</button>
+        <button class="chip" data-brand="omega">오메가</button>
+        <button class="chip" data-brand="rolex">롤렉스</button>
+        <button class="chip" data-brand="jlc">예거르쿨트르</button>
+        <button class="chip" data-brand="longines">론진</button>
+      </div>
+      <div class="chips hidden" id="subModelChips"></div>
+      <div class="chips" id="yearChips">
+        <button class="chip active" data-year="all">전체 연식</button>
+        <button class="chip" data-year="pre2020">2020년 미만</button>
+        <button class="chip" data-year="2020plus">2020년 이상</button>
+      </div>
+      <div class="chips" id="platformChips">
+        <button class="chip active" data-platform="all">전체 플랫폼</button>
+        <button class="chip" data-platform="번개장터">번개장터</button>
+        <button class="chip" data-platform="당근마켓">당근마켓</button>
+        <button class="chip" data-platform="중고나라">중고나라</button>
+        <button class="chip" data-platform="시계거래소 카페">시계거래소 카페</button>
+        <button class="chip" data-platform="타임포럼 장터">타임포럼 장터</button>
+        <button class="chip" data-platform="바이버">바이버</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="caption">원문 보기는 외부 링크로 열려요. <strong>판매완료 처리 · 승인 · 반려 · 수정은 관리자(구글 계정) 전용</strong> 권한이에요.</span>
+        <span class="caption" aria-disabled="true">시세 새로고침 기능은 준비 중이에요.</span>
+      </div>
+    </div>
+
+    <div class="model-grid" id="modelGrid">
+      <!-- 1. Omega PO Gen 1 -->
+      <article class="model-card" data-brand="omega" data-model="po1">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · Cal.2500 (2005~2010)</div>
+            <div class="model-name">플래닛오션 1세대</div>
+            <div class="model-meta">42 / 45.5mm · 시세 300~370만 원대</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="po1-1" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">중고나라</span></div><div class="price">3,000,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 (단품 · 구성품 없음 · 서울 직거래)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://web.joongna.com/product/234610772">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po1-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po1-2" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">번개장터</span></div><div class="price">3,500,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 PO 오렌지 42mm</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/455280378">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po1-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po1-3" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">중고나라</span></div><div class="price">3,500,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 PO 1세대 오렌지 42mm 풀세트</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://web.joongna.com/product/235174191">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po1-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po1-4" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-neutral">번개장터</span></div><div class="price">3,600,000원</div></div>
+            <div class="l-title">오메가 플래닛오션 오렌지 42mm</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/462423431">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po1-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po1-5" data-platform="타임포럼 장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">타임포럼 장터</span></div><div class="price">3,700,000원</div></div>
+            <div class="l-title">오메가 구PO 42mm (비회원장터 · 국내 스탬핑/박스 · 2025-05-16)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://www.timeforum.co.kr/tf_openM/20480666">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po1-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 2. Omega PO Gen 2 -->
+      <article class="model-card" data-brand="omega" data-model="po2">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · Cal.8500 (2011~2015)</div>
+            <div class="model-name">플래닛오션 2세대</div>
+            <div class="model-meta">42 / 45.5mm · 세라믹 베젤 · 두께 15.8mm</div>
+          </div>
+          <span class="badge badge-good">확인 3/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="po2-2" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,000,000원</div></div>
+            <div class="l-title">오메가 플래닛오션 600M 검판 42mm 232.30.42.21.01.001 (15년식 · Cal.8500 · 케이스/책자/카드)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/393673481">원문 보기</a>
+              </div>
+              <button class="btn btn-ghost mark-sold" type="button">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po2-3" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,250,000원</div></div>
+            <div class="l-title">오메가 플래닛오션 600M 검판 45.5mm 232.30.46.21.01.001 (12년식 · Cal.8500 · 케이스/책자/카드)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/424810465">원문 보기</a>
+              </div>
+              <button class="btn btn-ghost mark-sold" type="button">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po2-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,900,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 검판 42mm 스틸 (상세페이지에서 Cal.8500 여부 확인 권장)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/464525423">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po2-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="empty">2세대 전용(Cal.8500) 추가 매물은 다음 갱신 때 더 채워 넣을게요.</div>
+        </div>
+      </article>
+
+      <!-- 3. Omega PO Gen 3 39.5mm -->
+      <article class="model-card" data-brand="omega" data-model="po3s">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · Cal.8800 (2016~)</div>
+            <div class="model-name">플래닛오션 3세대 39.5mm</div>
+            <div class="model-meta">청판 선호 · 목표가 500만 원 이내</div>
+          </div>
+          <span class="badge badge-warn">확인 1/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="po3s-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span> <span class="badge badge-warn">예산 +50만</span></div><div class="price">5,500,000원</div></div>
+            <div class="l-title">플래닛오션 39.5mm 2018년식 풀박스 (2026.06 오버홀·폴리싱 완료)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/466069955">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po3s-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="empty">현재 39.5mm는 이 매물 1건만 판매중으로 확인됐어요. 시계거래소 카페는 3건 모두 [판매완료]예요.</div>
+        </div>
+      </article>
+
+      <!-- 4. Omega PO Gen 3 43.5mm -->
+      <article class="model-card" data-brand="omega" data-model="po3l">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · Cal.8900 (2016~)</div>
+            <div class="model-name">플래닛오션 3세대 43.5mm</div>
+            <div class="model-meta">두께 16.1mm · 시세 440~550만 원대</div>
+          </div>
+          <span class="badge badge-good">확인 4/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="po3l-5" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">중고나라</span></div><div class="price">5,000,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 청판 215.30.44.21.03.001 (17년식 · 풀구성)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://web.joongna.com/product/224872478">원문 보기</a>
+              </div>
+              <button class="btn btn-ghost mark-sold" type="button">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po3l-6" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#6</span><span class="badge badge-neutral">중고나라</span></div><div class="price">5,500,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 코-엑시얼 블루다이얼 (17년식 · 풀셋)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://web.joongna.com/product/234613916">원문 보기</a>
+              </div>
+              <button class="btn btn-ghost mark-sold" type="button">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po3l-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,400,000원</div></div>
+            <div class="l-title">오메가 씨마스터 플래닛오션 3세대 오렌지 43.5mm</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/465658146">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po3l-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po3l-2" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">번개장터</span></div><div class="price">5,000,000원</div></div>
+            <div class="l-title">오메가 플래닛오션 600 43.5mm 풀박스</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/457556620">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po3l-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po3l-3" data-platform="타임포럼 장터" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">타임포럼 장터</span></div><div class="price">5,000,000원</div></div>
+            <div class="l-title">오메가 플래닛오션 43.5mm (23년 6월 스탬핑 · 2024-02 등록)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://www.timeforum.co.kr/tf_openM/20198867">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po3l-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="po3l-4" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-neutral">번개장터</span></div><div class="price">5,400,000원</div></div>
+            <div class="l-title">오메가 씨마스터 600 플래닛오션 43.5mm 청판</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://m.bunjang.co.kr/products/455216963">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="po3l-4">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 5. Omega PO Gen 4 -->
+      <article class="model-card" data-brand="omega" data-model="po4">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · Cal.8912 (2025.11~)</div>
+            <div class="model-name">플래닛오션 4세대 (신형)</div>
+            <div class="model-meta">42mm · 두께 13.79mm · 헬륨밸브 제거</div>
+          </div>
+          <span class="badge badge-neutral">판매중 0건</span>
+        </div>
+        <div class="empty">
+          현재 판매중인 4세대 매물은 아직 없어요. (타임포럼 2026.10 등록글은 <strong>판매완료</strong> 상태) 새 글 올라오면 이 카드에 바로 분리해 올릴게요!
+        </div>
+      </article>
+
+      <!-- 6. JLC Reverso Sun & Moon -->
+      <article class="model-card" data-brand="jlc" data-model="jlc">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">예거르쿨트르 · 구썬문 (골드 선호)</div>
+            <div class="model-name">리베르소 구썬문 (구형 썬앤문)</div>
+            <div class="model-meta">목표가 2,000만 원 이내 · 일반 리베르소와 분리</div>
+          </div>
+          <span class="badge badge-warn">확인 1/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="jlc-1" data-platform="시계거래소 카페" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">시계거래소 카페</span></div><div class="price">가격 로그인 확인</div></div>
+            <div class="l-title">리베르소 구썬문 판매 (작성자 겨울키지 · 2026.12.24)</div>
+            <div class="l-actions">
+              <div class="btn-row">
+                <a class="btn btn-key" href="https://cafe.naver.com/sweetdressroom/1812122">원문 보기</a>
+              </div>
+              <button class="btn" data-sold="jlc-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="empty">번개장터의 리베르소 캘린더 금통·스몰·빈티지는 구썬문과 다른 모델이라 섞지 않고 뺐어요. 당근마켓은 동네를 알려 주시면 추가 확인할게요!</div>
+        </div>
+      </article>
+
+      <!-- 7. Rolex Daytona 116503 -->
+      <article class="model-card" data-brand="rolex" data-model="r116503">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 데이토나 콤비 (2016~2023)</div>
+            <div class="model-name">116503 (옐로우골드 콤비)</div>
+            <div class="model-meta">시세 2,570~2,850만 원대 · 실매물 TOP 5</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="r116503-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">25,700,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 옐로우골드 콤비 8P 다이아 흑콤 116503</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/433576966">원문 보기</a></div>
+              <button class="btn" data-sold="r116503-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116503-2" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">번개장터</span></div><div class="price">26,500,000원</div></div>
+            <div class="l-title">로렉스 데이토나 116503 콤비 흰판 (10일 전 등록)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/394888518">원문 보기</a></div>
+              <button class="btn" data-sold="r116503-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116503-3" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">번개장터</span></div><div class="price">26,500,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 검판 콤비 116503</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/388952965">원문 보기</a></div>
+              <button class="btn" data-sold="r116503-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116503-4" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-neutral">번개장터</span></div><div class="price">27,000,000원</div></div>
+            <div class="l-title">로렉스 데이토나 116503 판매합니다 (9일 전 등록)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/392981471">원문 보기</a></div>
+              <button class="btn" data-sold="r116503-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116503-5" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">중고나라</span></div><div class="price">28,500,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 콤비 116503 흰판 18년식 풀구성 민트급</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/product/223649650">원문 보기</a></div>
+              <button class="btn" data-sold="r116503-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 8. Rolex Daytona 116523 -->
+      <article class="model-card" data-brand="rolex" data-model="r116523">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 데이토나 콤비 (2000~2016)</div>
+            <div class="model-name">116523 (구형 YG 콤비)</div>
+            <div class="model-meta">바이버 최근 실거래 평균 2,146만 원 (2,080~2,200만)</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="r116523-v" data-platform="바이버" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">시세</span><span class="badge badge-good">바이버</span></div><div class="price">평균 21,460,000원</div></div>
+            <div class="l-title">바이버 실거래가 기준 (2026-07-08 2,170만 · 2026-07-03 2,180만)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.viver.co.kr/ko/detail-models/1540/transactions?filter=%EC%A4%91%EA%B3%A0">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-v">숨기기</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116523-1" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">19,000,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 40mm 콤비 단품 116523 (신사동 · 23시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%ED%86%A0%EB%82%98-40mm-%EC%BD%A4%EB%B9%84-%EB%8B%A8%ED%92%88-116523-855ikcefqshb/">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116523-2" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">19,000,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 옐로골드 콤비 116523 팝니다 (반포동 · 끌올 3일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%ED%86%A0%EB%82%98-%EC%98%90%EB%A1%9C%EA%B3%A8%EB%93%9C-%EC%BD%A4%EB%B9%84-116523-%ED%8C%9D%EB%8B%88%EB%8B%A4-2ecgh36a7fcd/">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116523-3" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">중고나라</span></div><div class="price">25,500,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 116523 블랙판 콤비 (2014.04 · 오버홀/폴리싱 완료)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/product/228519874">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116523-4" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">26,000,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 콤비 블랙 8P 다이아 다이얼 (반포3동 · 3일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%ED%86%A0%EB%82%98-%EC%BD%A4%EB%B9%84-%EB%B8%94%EB%9E%99-8p-%EB%8B%A4%EC%9D%B4%EC%95%84-%EB%8B%A4%EC%9D%B4%EC%96%BC-kb7hqtkzxmz6/">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="r116523-5" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-good">당근마켓</span></div><div class="price">26,000,000원</div></div>
+            <div class="l-title">롤렉스 데이토나 콤비 검판 다이아 (반포3동 · 끌올 3일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%ED%86%A0%EB%82%98-%EC%BD%A4%EB%B9%84-%EA%B2%80%ED%8C%90-%EB%8B%A4%EC%9D%B4%EC%95%84-t21hcf5pas5t/">원문 보기</a></div>
+              <button class="btn" data-sold="r116523-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 9. Omega Seamaster 2254.50 Peter Blake -->
+      <article class="model-card" data-brand="omega" data-model="pb">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · 씨마스터 300M (41mm 오토매틱)</div>
+            <div class="model-name">2254.50 (피터블레이크)</div>
+            <div class="model-meta">소드핸즈 · 물결 다이얼 · 2264/2265 쿼츠 제외</div>
+          </div>
+          <span class="badge badge-good">확인 3/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="pb-1" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">3,800,000원</div></div>
+            <div class="l-title">오메가 씨마스터 300 피터블레이크 (2254.50) (역곡동 · 끌올 2일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EC%98%A4%EB%A9%94%EA%B0%80-%EC%94%A8%EB%A7%88%EC%8A%A4%ED%84%B0-300-%ED%94%BC%ED%84%B0%EB%B8%94%EB%A0%88%EC%9D%B4%ED%81%AC-2254-50-i3i4x9gjsthh/">원문 보기</a></div>
+              <button class="btn" data-sold="pb-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="pb-2" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">중고나라</span></div><div class="price">5,500,000원</div></div>
+            <div class="l-title">오메가 씨마스터 2254.50 (정품 숏메쉬 포함 · 제외 시 480만 원)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/product/234765697">원문 보기</a></div>
+              <button class="btn" data-sold="pb-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="pb-3" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">번개장터</span></div><div class="price">5,850,000원</div></div>
+            <div class="l-title">오메가 씨마스터 2254.50 (숏메쉬 브슬 포함 · 23시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/448743828">원문 보기</a></div>
+              <button class="btn" data-sold="pb-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="empty">중고나라 350만·450만 원 글은 [판매완료], 270만 원 글은 [구매] 글이라 제외했어요.</div>
+        </div>
+      </article>
+
+      <!-- 10. Omega Speedmaster Broad Arrow 1957 -->
+      <article class="model-card" data-brand="omega" data-model="ba">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">오메가 · 스피드마스터 (구형)</div>
+            <div class="model-name">브로드애로우 1957</div>
+            <div class="model-meta">시세 420~520만 원대 · 실매물 TOP 5</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="ba-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,200,000원</div></div>
+            <div class="l-title">오메가 스피드마스터 브로드애로우 올림픽 코액시얼 (7일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/464009461">원문 보기</a></div>
+              <button class="btn" data-sold="ba-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="ba-2" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">번개장터</span></div><div class="price">4,500,000원</div></div>
+            <div class="l-title">브로드애로우 오메가 (상세페이지에서 1957 여부 확인 권장)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/360446818">원문 보기</a></div>
+              <button class="btn" data-sold="ba-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="ba-3" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">4,900,000원</div></div>
+            <div class="l-title">오메가 브로드애로우 (병점1동 · 끌올 2일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EC%98%A4%EB%A9%94%EA%B0%80-%EB%B8%8C%EB%A1%9C%EB%93%9C%EC%95%A0%EB%A1%9C%EC%9A%B0-x3324gm2zgoy/">원문 보기</a></div>
+              <button class="btn" data-sold="ba-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="ba-4" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-neutral">번개장터</span></div><div class="price">5,000,000원</div></div>
+            <div class="l-title">오메가 구구형 브로드애로우 (피게 무브 계열)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/424422184">원문 보기</a></div>
+              <button class="btn" data-sold="ba-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="ba-5" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">번개장터</span></div><div class="price">5,200,000원</div></div>
+            <div class="l-title">오메가 스피드마스터 브로드애로우 검판 42mm 스틸 (8일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/463740182">원문 보기</a></div>
+              <button class="btn" data-sold="ba-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 11. Rolex Submariner Steel Black -->
+      <article class="model-card" data-brand="rolex" data-model="sub-black">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 서브마리너 스틸 (골드 제외)</div>
+            <div class="model-name">서브마리너 스틸 블랙</div>
+            <div class="model-meta">114060 · 116610LN · 124060 · 126610LN</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="subb-1" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">12,500,000원</div></div>
+            <div class="l-title">서브마리너 데이트 블랙 스틸 2014Y (부전동 · 끌올 5시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%8D%B0%EC%9D%B4%ED%8A%B8-%EB%B8%94%EB%9E%99-%EC%8A%A4%ED%8B%B8-2014y-ogk8gf8dyecp/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-2" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">중고나라</span></div><div class="price">12,500,000원</div></div>
+            <div class="l-title">서브마리너 블랙 검판 논데이트 114060 (12시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EB%85%BC%EB%8D%B0%EC%9D%B4%ED%8A%B8">원문 보기</a></div>
+              <button class="btn" data-sold="subb-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-3" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">13,500,000원</div></div>
+            <div class="l-title">서브마리너 데이트 116610 블랙 실버 (잠원동 · 끌올 3시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%8D%B0%EC%9D%B4%ED%8A%B8-116610-%EB%B8%94%EB%9E%99-%EC%8B%A4%EB%B2%84-b9psy9s9ge2k/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-4" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">14,000,000원</div></div>
+            <div class="l-title">완전 새시계상태 롤렉스 서브마리너 116610LN 블랙 (청구동 · 1일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EC%99%84%EC%A0%84-%EC%83%88%EC%8B%9C%EA%B3%84%EC%83%81%ED%83%9C-%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-116610ln-%EB%B8%94%EB%9E%99-14000000/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-5" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-good">당근마켓</span></div><div class="price">15,500,000원</div></div>
+            <div class="l-title">서브마리너 논데이트 124060 블랙 41mm (화원읍 · 7시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%85%BC%EB%8D%B0%EC%9D%B4%ED%8A%B8-124060-%EB%B8%94%EB%9E%99-41mm-xmbx2kvdnwbz/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-5">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-6" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">16,000,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 스틸 신형 126610LN (청담동 · 끌올 1일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EC%8A%A4%ED%8B%B8-%EC%8B%A0%ED%98%95-126610ln-qrqeiberfavy/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-6">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-7" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">17,300,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 블랙 126610LN 풀박스 (양정제1동 · 끌올 9일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%B8%94%EB%9E%99-126610ln-%ED%92%80%EB%B0%95%EC%8A%A4-5ddjzfdyt5eo/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-7">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-8" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">17,500,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 데이트 126610LN 풀박스 (신사동 · 끌올 6일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%8D%B0%EC%9D%B4%ED%8A%B8-126610ln-%ED%92%80%EB%B0%95%EC%8A%A4-9ey82k75oh3e/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-8">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subb-9" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-good">당근마켓</span></div><div class="price">17,500,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 데이트 126610LN 22년식 (상암동 · 끌올 6일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EB%8D%B0%EC%9D%B4%ED%8A%B8-126610ln-22%EB%85%84%EC%8B%9D-5z7r16ha8rcj/">원문 보기</a></div>
+              <button class="btn" data-sold="subb-9">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 12. Rolex Submariner Steel Color (Starbucks / Hulk, no gold) -->
+      <article class="model-card" data-brand="rolex" data-model="sub-color">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 서브마리너 스틸 컬러 (골드 제외)</div>
+            <div class="model-name">스타벅스 · 헐크 (126610LV · 116610LV)</div>
+            <div class="model-meta">그린 스틸 전용 · 청판 서브는 콤비/화이트골드뿐이라 제외</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="subc-1" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">16,700,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 스타벅스 2022년 풀구성 (사직제1동 · 끌올 2일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A42022%EB%85%84-%ED%92%80%EA%B5%AC%EC%84%B1-hsn6nr6sip2u/">원문 보기</a></div>
+              <button class="btn" data-sold="subc-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subc-2" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">17,800,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 스타벅스 (금강동 · 끌올 8일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4-r11q35gcrrhu/">원문 보기</a></div>
+              <button class="btn" data-sold="subc-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subc-3" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">18,000,000원</div></div>
+            <div class="l-title">(최저가) 롤렉스 서브마리너 스타벅스 23년 10월식 (삼성1동 · 19시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EC%B5%9C%EC%A0%80%EA%B0%80-%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4-23%EB%85%84-10%EC%9B%94%EC%8B%9D-j418meew828q/">원문 보기</a></div>
+              <button class="btn" data-sold="subc-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subc-4" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">18,300,000원</div></div>
+            <div class="l-title">롤렉스 서브마리너 스타벅스 그린 블랙 (운암동 · 끌올 1시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EC%84%9C%EB%B8%8C%EB%A7%88%EB%A6%AC%EB%84%88-%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4-%EA%B7%B8%EB%A6%B0-%EB%B8%94%EB%9E%99-g4ks5m2spy82/">원문 보기</a></div>
+              <button class="btn" data-sold="subc-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="subc-5" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">중고나라</span></div><div class="price">24,500,000원</div></div>
+            <div class="l-title">로렉스 서브마리너 헐크 116610LV 풀구성 (2019년 12월)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/product/199345798">원문 보기</a></div>
+              <button class="btn" data-sold="subc-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 13. Rolex Datejust Steel Jubilee 36mm -->
+      <article class="model-card" data-brand="rolex" data-model="dj36">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 데이저스트 스틸 쥬빌리 (콤비·금통 제외)</div>
+            <div class="model-name">데이저스트 36mm 스틸 쥬빌리</div>
+            <div class="model-meta">16014 · 116234 · 126234</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="dj36-1" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">6,500,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 16014 블랙 다이아 36mm (율량동 · 끌올 6일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-16014-%EB%B8%94%EB%9E%99-%EB%8B%A4%EC%9D%B4%EC%95%84-36mm-3k1v82j378x3/">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj36-2" data-platform="중고나라" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-neutral">중고나라</span></div><div class="price">8,500,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 36mm 116234 스틸 화이트 로만 쥬빌레 (2시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EC%A5%AC%EB%B9%8C%EB%A0%88">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj36-3" data-platform="중고나라" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-neutral">중고나라</span></div><div class="price">13,000,000원</div></div>
+            <div class="l-title">롤렉스 데이트저스트 36mm 스틸 실버판 바인덱스 2025년식 쥬빌레</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EC%A5%AC%EB%B9%8C%EB%A0%88">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj36-4" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">13,500,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 36mm 로듐로만 쥬빌리 (아라동 · 끌올 5일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-36%EB%AF%B8%EB%A6%AC-%EB%A3%8C%EB%93%90%EB%A1%9C%EB%A7%8C-%EC%A5%AC%EB%B9%8C%EB%A6%AC-ekssc9wgchvz/">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj36-5" data-platform="중고나라" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">중고나라</span></div><div class="price">15,700,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 36 126234 블루 컴퓨터판 텐포 쥬빌레 2020.03 풀셋</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EC%A5%AC%EB%B9%8C%EB%A0%88">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-5">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj36-6" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">18,700,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 36 청판 텐포인트 쥬빌리 24년 풀세트 (신사동)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-36-%EC%B2%AD%ED%8C%90-%ED%85%90%ED%8F%AC%EC%9D%B8%ED%8A%B8-%EC%A5%AC%EB%B9%8C%EB%A6%AC-24%EB%85%84-%ED%92%80%EC%84%B8%ED%8A%B8-73c9tza67zi9/">원문 보기</a></div>
+              <button class="btn" data-sold="dj36-6">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 14. Rolex Datejust Steel Jubilee 41mm -->
+      <article class="model-card" data-brand="rolex" data-model="dj41">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">롤렉스 · 데이저스트 스틸 쥬빌리 (콤비·금통 제외)</div>
+            <div class="model-name">데이저스트 41mm 스틸 쥬빌리</div>
+            <div class="model-meta">116334 · 126334</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="dj41-1" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-good">당근마켓</span></div><div class="price">17,000,000원</div></div>
+            <div class="l-title">※급매※ 롤렉스 데이저스트 126334 청판 41mm (한남동 · 끌올 2일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EA%B8%89%EB%A7%A4-%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-126334-%EC%B2%AD%ED%8C%90-41mm-31%EC%9D%BC-%ED%95%9C-5rnbeh21uavv/">원문 보기</a></div>
+              <button class="btn" data-sold="dj41-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj41-2" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">19,500,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 41mm 그린 (복대2동 · 끌올 6일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-41mm-%EA%B7%B8%EB%A6%B0-%EB%A7%88%EC%A7%80%EB%A7%89-%EA%B8%88%EC%95%A1-vhmnrd6v4zp3/">원문 보기</a></div>
+              <button class="btn" data-sold="dj41-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj41-3" data-platform="당근마켓" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">20,000,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 쥬빌리 41 민트그린 (우제1동 · 끌올 7일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-%EC%A5%AC%EB%B9%8C%EB%A6%AC41-%EB%AF%BC%ED%8A%B8%EA%B7%B8%EB%A6%B0-nfpdabmjivmn/">원문 보기</a></div>
+              <button class="btn" data-sold="dj41-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj41-4" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">23,000,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 41 민트그린 쥬빌리 126334 26년 6월 풀세트 (양재동)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-41-%EB%AF%BC%ED%8A%B8%EA%B7%B8%EB%A6%B0-%EC%A5%AC%EB%B9%8C%EB%A6%AC-126334-26%EB%85%84-6%EC%9B%94-%ED%92%80%EC%84%B8%ED%8A%B8-pcxebdv1tnc2/">원문 보기</a></div>
+              <button class="btn" data-sold="dj41-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="dj41-5" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-good">당근마켓</span></div><div class="price">23,500,000원</div></div>
+            <div class="l-title">롤렉스 데이저스트 41 청판바 (126334) 새상품 25년 11월 (명동)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A4%EB%A0%89%EC%8A%A4-%EB%8D%B0%EC%9D%B4%EC%A0%80%EC%8A%A4%ED%8A%B8-41-%EC%B2%AD%ED%8C%90%EB%B0%94-126334-%EC%83%88%EC%83%81%ED%92%88-25%EB%85%84-11%EC%9B%94-vujp7rg8caxv/">원문 보기</a></div>
+              <button class="btn" data-sold="dj41-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 13. Longines HydroConquest Gen 3 -->
+      <article class="model-card" data-brand="longines" data-model="hc3">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">론진 · 하이드로콘퀘스트 세라믹 베젤</div>
+            <div class="model-name">하이드로콘퀘스트 3세대</div>
+            <div class="model-meta">2018~ · L3.781 (41mm) / L3.782 (43mm) · L888</div>
+          </div>
+          <span class="badge badge-warn">확인 4/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="hc3-1" data-platform="번개장터" data-year="pre2020">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">번개장터</span></div><div class="price">1,098,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 41mm 블랙 풀박스 (러버스트랩 2개 포함)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://m.bunjang.co.kr/products/419285675">원문 보기</a></div>
+              <button class="btn" data-sold="hc3-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc3-2" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">1,100,000원</div></div>
+            <div class="l-title">[론진] 하이드로콘퀘스트 41mm 세라믹 베젤 20년식 풀세트 (답십리제2동)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/search/buy-sell/?q=%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8%20%EC%84%B8%EB%9D%BC%EB%AF%B9">원문 보기</a></div>
+              <button class="btn" data-sold="hc3-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc3-3" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">1,500,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 오토매틱 41mm (월성1동 · 끌올 2시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A0%EC%A7%84-%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8-%EC%98%A4%ED%86%A0%EB%A7%A4%ED%8B%B1-41mm-d1qfhy4hfk6s/">원문 보기</a></div>
+              <button class="btn" data-sold="hc3-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc3-4" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">1,590,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 L3.781.4.06.6 41mm (입정동 · 끌올 6시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A0%EC%A7%84-%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8-l3-781-4-06-6-41mm-yuuprzhshw64/">원문 보기</a></div>
+              <button class="btn" data-sold="hc3-4">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- 15. Longines HydroConquest Gen 4 (GMT) -->
+      <article class="model-card" data-brand="longines" data-model="hc4">
+        <div class="model-head">
+          <div>
+            <div class="brand-line">론진 · 하이드로콘퀘스트 신형 GMT</div>
+            <div class="model-name">하이드로콘퀘스트 4세대 (GMT)</div>
+            <div class="model-meta">2023~ · L3.790 (41mm) / L3.890 (43mm) · L844</div>
+          </div>
+          <span class="badge badge-good">TOP 5/5</span>
+        </div>
+        <div class="listing-list">
+          <div class="listing-row" data-id="hc4-1" data-platform="중고나라" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#1</span><span class="badge badge-neutral">중고나라</span></div><div class="price">2,600,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 신형 GMT (1일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EB%A1%A0%EC%A7%84%20%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C">원문 보기</a></div>
+              <button class="btn" data-sold="hc4-1">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc4-2" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#2</span><span class="badge badge-good">당근마켓</span></div><div class="price">2,700,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 신형 39 그린 (이서면 · 끌올 4일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A0%EC%A7%84-%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8-%EC%8B%A0%ED%98%95-39-%EA%B7%B8%EB%A6%B0-%ED%8C%90%EB%A7%A4%ED%95%A9%EB%8B%88%EB%8B%A4-nhpth3o1rrzx/">원문 보기</a></div>
+              <button class="btn" data-sold="hc4-2">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc4-3" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#3</span><span class="badge badge-good">당근마켓</span></div><div class="price">2,750,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 신형 39 그린판 (신정1동 · 끌올 2시간 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A0%EC%A7%84-%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8-%EC%8B%A0%ED%98%95-39-%EA%B7%B8%EB%A6%B0%ED%8C%90-iz33a9huz2og/">원문 보기</a></div>
+              <button class="btn" data-sold="hc4-3">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc4-4" data-platform="당근마켓" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#4</span><span class="badge badge-good">당근마켓</span></div><div class="price">2,750,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 하콘 신형 (역삼동 · 2일 전)</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://www.daangn.com/kr/buy-sell/%EB%A1%A0%EC%A7%84-%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C%EC%BD%98%ED%80%98%EC%8A%A4%ED%8A%B8-%ED%95%98%EC%BD%98-%EC%8B%A0%ED%98%95-p8w8s91snho8/">원문 보기</a></div>
+              <button class="btn" data-sold="hc4-4">판매완료 처리</button>
+            </div>
+          </div>
+          <div class="listing-row" data-id="hc4-5" data-platform="중고나라" data-year="2020plus">
+            <div class="listing-top"><div><span class="rank">#5</span><span class="badge badge-neutral">중고나라</span></div><div class="price">2,800,000원</div></div>
+            <div class="l-title">론진 하이드로콘퀘스트 GMT 41mm</div>
+            <div class="l-actions">
+              <div class="btn-row"><a class="btn btn-key" href="https://web.joongna.com/search/%EB%A1%A0%EC%A7%84%20%ED%95%98%EC%9D%B4%EB%93%9C%EB%A1%9C">원문 보기</a></div>
+              <button class="btn" data-sold="hc4-5">판매완료 처리</button>
+            </div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- TAB: VISITOR REPORT & ADMIN APPROVAL -->
+  <section id="tab-report" class="card hidden">
+    <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">방문자 최저가 제보</h2>
+    <p class="caption" style="margin-bottom:12px;">더 저렴한 매물이나 판매완료된 글이 있으면 아래로 제보해 주세요. <strong>관리자 승인</strong>을 거친 뒤에만 최저가 리스트가 교체돼요.</p>
+    <form id="reportForm" style="display:flex;flex-direction:column;gap:8px;background:var(--fill);padding:12px;border-radius:14px;margin-bottom:18px;">
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+        <select id="rModel" style="min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+          <option value="po1">플래닛오션 1세대</option>
+          <option value="po2">플래닛오션 2세대</option>
+          <option value="po3s">플래닛오션 3세대 39.5</option>
+          <option value="po3l">플래닛오션 3세대 43.5</option>
+          <option value="po4">플래닛오션 4세대</option>
+          <option value="jlc">예거 리베르소 구썬문</option>
+          <option value="r116503">롤렉스 데이토나 콤비 116503</option>
+          <option value="r116523">롤렉스 데이토나 콤비 116523</option>
+          <option value="pb">오메가 2254.50 (피터블레이크)</option>
+          <option value="ba">오메가 브로드애로우 1957</option>
+          <option value="sub-black">롤렉스 서브마리너 스틸 블랙</option>
+          <option value="sub-color">롤렉스 서브마리너 스틸 컬러(스타벅스·헐크)</option>
+          <option value="dj36">롤렉스 데이저스트 36mm 스틸 쥬빌리</option>
+          <option value="dj41">롤렉스 데이저스트 41mm 스틸 쥬빌리</option>
+          <option value="hc3">론진 하이드로콘퀘스트 3세대</option>
+          <option value="hc4">론진 하이드로콘퀘스트 4세대 (GMT)</option>
+        </select>
+        <select id="rPlatform" style="min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+          <option>번개장터</option>
+          <option>당근마켓</option>
+          <option>중고나라</option>
+          <option>시계거래소 카페</option>
+          <option>타임포럼 장터</option>
+          <option>바이버</option>
+        </select>
+      </div>
+      <input id="rPrice" type="number" placeholder="가격 (원, 예: 24900000)" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+      <input id="rTitle" placeholder="매물 제목 · 연식 · 구성품" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+      <input id="rUrl" type="url" placeholder="원문 링크 (https://...)" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+      <button type="submit" class="btn btn-key" style="min-height:44px;">제보 제출하기</button>
+    </form>
+
+    <h2 style="font-size:16px;font-weight:800;margin-bottom:8px;">관리자 승인 대기함</h2>
+    <div id="adminQueue" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+    <div class="empty">
+      <strong>외부 사이트 연동 팁:</strong> 실제 공개 사이트에서는 제보 폼만 <strong>Google Form/시트</strong> 또는 <strong>Supabase(무료)</strong>에 연결하면 방문자가 올린 링크가 실시간으로 쌓이고, 관리자 승인 후에만 보드가 교체돼요! (현재 화면은 바로 눌러 볼 수 있는 프로토타입이에요.)
+    </div>
+  </section>
+
+  <!-- TAB 2: SHORTS -->
+  <section id="tab-shorts" class="card hidden">
+    <h2 style="font-size:16px;font-weight:800;margin-bottom:8px;">시계 정보 숏폼 연결</h2>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div class="listing-row">
+        <div class="listing-top"><div><span class="badge badge-good">제작 완료</span></div><div class="caption">52초</div></div>
+        <div class="l-title">오메가 플래닛오션 1~4세대 크기·두께 비교</div>
+      </div>
+      <div class="listing-row">
+        <div class="listing-top"><div><span class="badge badge-good">제작 완료</span></div><div class="caption">69초</div></div>
+        <div class="l-title">007 시리즈 오메가 총정리 (씨마스터 · 플래닛오션 연대기)</div>
+      </div>
+    </div>
+    <div class="empty" style="margin-top:10px;">
+      유튜브·인스타 숏츠에 올린 뒤 링크만 여기 연결하면 트래픽 비용이 거의 0원이에요.
+    </div>
+  </section>
+
+  <!-- TAB 3: COST & PUBLIC -->
+  <section id="tab-cost" class="card hidden">
+    <h2 style="font-size:16px;font-weight:800;margin-bottom:10px;">외부 공개 · 비용 정리</h2>
+    <table>
+      <thead><tr><th>항목</th><th>설명</th><th class="num">예상 월 비용</th></tr></thead>
+      <tbody>
+        <tr><td><strong>도메인</strong></td><td>.com / .kr (연 1.5~2만 원)</td><td class="num">약 1,500원</td></tr>
+        <tr><td><strong>외부 웹사이트</strong></td><td>GitHub Pages / Cloudflare Pages 무료 플랜</td><td class="num">0원</td></tr>
+        <tr><td><strong>MVP 수집/DB</strong></td><td>모델 20~50개 · 6시간마다 갱신</td><td class="num">0~5만 원</td></tr>
+      </tbody>
+    </table>
+    <div class="empty" style="margin-top:12px;">
+      • <strong>지금 바로 공유:</strong> 우측 상단 <strong>⋯ → Share</strong>에서 보기 전용 링크 켜기<br>
+      • <strong>독립 외부 사이트:</strong> 이 HTML 파일을 GitHub Pages / Cloudflare Pages에 올리면 누구나 접속 가능해요!
+    </div>
+  </section>
+</div>
+
+<script>
+(function() {
+  var state = { brand: 'all', model: 'all', year: 'all', platform: 'all' };
+  var SUB_MODELS = {
+    omega: [
+      { id: 'all', label: '오메가 전체' },
+      { id: 'po1', label: 'PO 1세대' },
+      { id: 'po2', label: 'PO 2세대' },
+      { id: 'po3s', label: 'PO 3세대 39.5' },
+      { id: 'po3l', label: 'PO 3세대 43.5' },
+      { id: 'po4', label: 'PO 4세대' },
+      { id: 'pb', label: '2254.50 피터블레이크' },
+      { id: 'ba', label: '구브애 1957' }
+    ],
+    rolex: [
+      { id: 'all', label: '롤렉스 전체' },
+      { id: 'r116503', label: '데이토나 콤비 116503' },
+      { id: 'r116523', label: '데이토나 콤비 116523' },
+      { id: 'sub-black', label: '서브마리너 스틸 블랙' },
+      { id: 'sub-color', label: '서브마리너 스틸 컬러' },
+      { id: 'dj36', label: '데이저스트 36 스틸 쥬빌리' },
+      { id: 'dj41', label: '데이저스트 41 스틸 쥬빌리' }
+    ],
+    jlc: [
+      { id: 'all', label: '예거 전체' },
+      { id: 'jlc', label: '리베르소 구썬문' }
+    ],
+    longines: [
+      { id: 'all', label: '론진 전체' },
+      { id: 'hc3', label: '하콘 3세대 (세라믹)' },
+      { id: 'hc4', label: '하콘 4세대 (GMT)' }
+    ]
+  };
+  function renderSubChips() {
+    var box = document.getElementById('subModelChips');
+    var list = SUB_MODELS[state.brand];
+    if (!list) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = '';
+    list.forEach(function(item) {
+      var b = document.createElement('button');
+      b.className = 'chip' + (state.model === item.id ? ' active' : '');
+      b.textContent = item.label;
+      b.onclick = function() {
+        state.model = item.id;
+        renderSubChips();
+        apply();
+      };
+      box.appendChild(b);
+    });
+  }
+  function isSold(id) { try { return localStorage.getItem('wb_sold:' + id) === '1'; } catch(e) { return false; } }
+  function setSold(id, v) { try { if (v) localStorage.setItem('wb_sold:' + id, '1'); else localStorage.removeItem('wb_sold:' + id); } catch(e) {} }
+
+  function parsePrice(row) {
+    var el = row.querySelector('.price');
+    if (!el) return 999999999;
+    var txt = el.textContent || '';
+    if (/평균/.test(txt)) return -1;
+    var digits = txt.replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : 999999999;
+  }
+
+  function ensureYearTag(row) {
+    var topLeft = row.querySelector('.listing-top > div');
+    if (!topLeft || topLeft.querySelector('.year-tag')) return;
+    var y = row.getAttribute('data-year') || 'pre2020';
+    var sp = document.createElement('span');
+    sp.className = 'badge year-tag ' + (y === '2020plus' ? 'badge-good' : 'badge-neutral');
+    sp.style.marginLeft = '4px';
+    sp.textContent = (y === '2020plus') ? '2020+' : '~2019';
+    topLeft.appendChild(sp);
+  }
+
+  function apply() {
+    var active = 0;
+    document.querySelectorAll('.model-card').forEach(function(card) {
+      var b = card.getAttribute('data-brand');
+      var m = card.getAttribute('data-model');
+      var showBrand = (state.brand === 'all' || b === state.brand);
+      var showModel = (state.model === 'all' || m === state.model);
+      var showCard = showBrand && showModel;
+      card.classList.toggle('hidden', !showCard);
+      if (!showCard) return;
+
+      var listEl = card.querySelector('.listing-list');
+      var rows = Array.prototype.slice.call(card.querySelectorAll('.listing-row'));
+      var oldNote = card.querySelector('.year-empty-note');
+      if (oldNote) oldNote.remove();
+
+      // Sort rows ascending by price (reference price row stays first)
+      rows.sort(function(a, c) { return parsePrice(a) - parsePrice(c); });
+      if (listEl) {
+        rows.forEach(function(r) { listEl.appendChild(r); });
+      }
+
+      var rankIdx = 1;
+      var shownCount = 0;
+      var matchedCount = 0;
+      rows.forEach(function(row) {
+        ensureYearTag(row);
+        var p = row.getAttribute('data-platform');
+        var id = row.getAttribute('data-id');
+        var sold = isSold(id);
+        row.classList.toggle('sold', sold);
+        var btn = row.querySelector('[data-sold]');
+        if (btn) btn.textContent = sold ? '복구하기' : '판매완료 처리';
+
+        var showPlat = (state.platform === 'all' || p === state.platform);
+        var y = row.getAttribute('data-year') || 'pre2020';
+        var showYear = (state.year === 'all' || y === state.year);
+        var isRef = parsePrice(row) < 0;
+
+        if (!sold) active++;
+
+        var visible = showPlat && showYear;
+        if (visible && !sold && !isRef) {
+          matchedCount++;
+          if (state.year !== 'all' && matchedCount > 5) {
+            visible = false;
+          } else if (state.year === 'all' && matchedCount > 5) {
+            visible = false;
+          }
+        }
+        row.classList.toggle('hidden', !visible);
+
+        var rankEl = row.querySelector('.rank');
+        if (visible && !isRef && !sold) {
+          if (rankEl) rankEl.textContent = '#' + rankIdx++;
+          shownCount++;
+        } else if (visible && isRef && rankEl) {
+          rankEl.textContent = '시세';
+        }
+      });
+
+      var headBadge = card.querySelector('.model-head > .badge');
+      if (headBadge) {
+        var yrLbl = state.year === '2020plus' ? '2020+ ' : (state.year === 'pre2020' ? '~2019 ' : '');
+        headBadge.textContent = yrLbl + 'TOP ' + Math.min(shownCount, 5) + '/5';
+        headBadge.className = 'badge ' + (shownCount >= 5 ? 'badge-good' : (shownCount > 0 ? 'badge-warn' : 'badge-neutral'));
+      }
+
+      if (listEl && shownCount === 0 && rows.length > 0 && state.year !== 'all') {
+        var note = document.createElement('div');
+        note.className = 'empty year-empty-note';
+        note.textContent = (state.year === '2020plus' ? '2020년 이상' : '2020년 미만') + ' 판매중 매물이 아직 없어요. 다음 6시간 자동 갱신 때 채워 넣을게요!';
+        listEl.appendChild(note);
+      }
+    });
+    document.getElementById('statActive').textContent = active + '건';
+  }
+
+  document.querySelectorAll('[data-brand]').forEach(function(ch) {
+    if (!ch.classList.contains('chip')) return;
+    ch.onclick = function() {
+      state.brand = ch.getAttribute('data-brand');
+      state.model = 'all';
+      document.querySelectorAll('#brandChips .chip').forEach(function(x) { x.classList.remove('active'); });
+      ch.classList.add('active');
+      renderSubChips();
+      apply();
+    };
+  });
+  document.querySelectorAll('[data-year]').forEach(function(ch) {
+    if (!ch.classList.contains('chip')) return;
+    ch.onclick = function() {
+      state.year = ch.getAttribute('data-year');
+      document.querySelectorAll('#yearChips .chip').forEach(function(x) { x.classList.remove('active'); });
+      ch.classList.add('active');
+      apply();
+    };
+  });
+  document.querySelectorAll('[data-platform]').forEach(function(ch) {
+    if (!ch.classList.contains('chip')) return;
+    ch.onclick = function() {
+      state.platform = ch.getAttribute('data-platform');
+      document.querySelectorAll('#platformChips .chip').forEach(function(x) { x.classList.remove('active'); });
+      ch.classList.add('active');
+      apply();
+    };
+  });
+  document.querySelectorAll('[data-sold]').forEach(function(btn) {
+    btn.onclick = function() {
+      var id = btn.getAttribute('data-sold');
+      setSold(id, !isSold(id));
+      apply();
+    };
+  });
+  document.querySelectorAll('.tab').forEach(function(t) {
+    t.onclick = function() {
+      var target = t.getAttribute('data-tab');
+      document.querySelectorAll('.tab').forEach(function(x) { x.classList.remove('active'); });
+      t.classList.add('active');
+      document.getElementById('tab-board').classList.toggle('hidden', target !== 'board');
+      document.getElementById('tab-report').classList.toggle('hidden', target !== 'report');
+      document.getElementById('tab-shorts').classList.toggle('hidden', target !== 'shorts');
+      document.getElementById('tab-cost').classList.toggle('hidden', target !== 'cost');
+    };
+  });
+
+  // Visitor Report & Admin Approval Queue
+  var MODEL_LABELS = {
+    po1: '플래닛오션 1세대',
+    po2: '플래닛오션 2세대',
+    po3s: '플래닛오션 3세대 39.5',
+    po3l: '플래닛오션 3세대 43.5',
+    po4: '플래닛오션 4세대',
+    jlc: '예거 리베르소 구썬문',
+    r116503: '롤렉스 데이토나 콤비 116503',
+    r116523: '롤렉스 데이토나 콤비 116523',
+    pb: '오메가 2254.50 (피터블레이크)',
+    ba: '오메가 브로드애로우 1957',
+    'sub-black': '롤렉스 서브마리너 스틸 블랙',
+    'sub-color': '롤렉스 서브마리너 스틸 컬러',
+    dj36: '롤렉스 데이저스트 36mm 스틸 쥬빌리',
+    dj41: '롤렉스 데이저스트 41mm 스틸 쥬빌리',
+    hc3: '론진 하이드로콘퀘스트 3세대',
+    hc4: '론진 하이드로콘퀘스트 4세대 (GMT)'
+  };
+  var MODEL_IDX = { po1: 0, po2: 1, po3s: 2, po3l: 3, po4: 4, jlc: 5, r116503: 6, r116523: 7, pb: 8, ba: 9, 'sub-black': 10, 'sub-color': 11, dj36: 12, dj41: 13, hc3: 14, hc4: 15 };
+  var SAMPLE_REPORTS = [
+    {
+      id: 'rep-sample-1',
+      model: 'r116503',
+      platform: '당근마켓',
+      price: 24900000,
+      title: '[샘플 제보] 데이토나 116503 콤비 (승인·반려 흐름 테스트용)',
+      url: 'https://www.daangn.com/kr/search/buy-sell/?q=116503',
+      status: 'pending'
+    }
+  ];
+  function getReports() {
+    var out = [];
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('wb_rep:') === 0) {
+        try { var v = JSON.parse(localStorage.getItem(k)); if (v) out.push(v); } catch(e) {}
+      }
+    }
+    SAMPLE_REPORTS.forEach(function(sr) {
+      var exists = out.some(function(x) { return x.id === sr.id; });
+      if (!exists) out.push(sr);
+    });
+    return out;
+  }
+  function saveReport(r) {
+    try { localStorage.setItem('wb_rep:' + r.id, JSON.stringify(r)); } catch(e) {}
+  }
+  function escText(s) {
+    return String(s || '').replace(/[&<>"']/g, function(c) {
+      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+    });
+  }
+  function renderReports() {
+    var list = getReports();
+    var pending = list.filter(function(x) { return x.status === 'pending'; }).length;
+    var badge = document.getElementById('reportBadge');
+    badge.textContent = pending;
+    badge.classList.toggle('hidden', pending === 0);
+
+    var q = document.getElementById('adminQueue');
+    q.innerHTML = '';
+    if (list.length === 0) {
+      q.innerHTML = '<div class="empty">아직 접수된 제보가 없어요.</div>';
+      return;
+    }
+    list.forEach(function(r) {
+      var box = document.createElement('div');
+      box.className = 'listing-row';
+      var stBadge = r.status === 'approved' ? '<span class="badge badge-good">승인 · 반영됨</span>' :
+                    (r.status === 'rejected' ? '<span class="badge badge-neutral">반려됨</span>' : '<span class="badge badge-warn">승인 대기</span>');
+      var html = '<div class="listing-top"><div>' + stBadge + ' <span class="badge badge-neutral">' + escText(r.platform) + '</span> <span class="caption">' + escText(MODEL_LABELS[r.model] || r.model) + '</span></div><div class="price">' + Number(r.price || 0).toLocaleString('ko-KR') + '원</div></div>' +
+        '<div class="l-title">' + escText(r.title) + '</div>' +
+        '<div class="caption" style="word-break:break-all;">' + escText(r.url) + '</div>';
+      if (r.status === 'pending') {
+        html += '<div class="btn-row"><button class="btn btn-key" data-approve="' + escText(r.id) + '">승인 · 리스트 반영</button><button class="btn" data-reject="' + escText(r.id) + '">반려</button></div>';
+      }
+      box.innerHTML = html;
+      q.appendChild(box);
+    });
+    q.querySelectorAll('[data-approve]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-approve');
+        var item = getReports().find(function(x) { return x.id === id; });
+        if (!item) return;
+        item.status = 'approved';
+        saveReport(item);
+        renderApprovedOnBoard();
+        renderReports();
+      };
+    });
+    q.querySelectorAll('[data-reject]').forEach(function(btn) {
+      btn.onclick = function() {
+        var id = btn.getAttribute('data-reject');
+        var item = getReports().find(function(x) { return x.id === id; });
+        if (!item) return;
+        item.status = 'rejected';
+        saveReport(item);
+        renderReports();
+      };
+    });
+  }
+  function renderApprovedOnBoard() {
+    document.querySelectorAll('.rep-injected').forEach(function(el) { el.remove(); });
+    var cards = document.querySelectorAll('.model-card');
+    getReports().filter(function(r) { return r.status === 'approved'; }).forEach(function(r) {
+      var idx = MODEL_IDX[r.model];
+      if (idx === undefined || !cards[idx]) return;
+      var listEl = cards[idx].querySelector('.listing-list');
+      if (!listEl) {
+        listEl = document.createElement('div');
+        listEl.className = 'listing-list';
+        cards[idx].appendChild(listEl);
+      }
+      var row = document.createElement('div');
+      row.className = 'listing-row rep-injected';
+      row.setAttribute('data-platform', r.platform);
+      row.innerHTML = '<div class="listing-top"><div><span class="rank">제보</span><span class="badge badge-good">승인됨</span> <span class="badge badge-neutral">' + escText(r.platform) + '</span></div><div class="price">' + Number(r.price || 0).toLocaleString('ko-KR') + '원</div></div>' +
+        '<div class="l-title">' + escText(r.title) + '</div>' +
+        '<div class="caption" style="word-break:break-all;">제보 링크: ' + escText(r.url) + '</div>';
+      listEl.insertBefore(row, listEl.firstChild);
+    });
+  }
+  document.getElementById('reportForm').onsubmit = function(e) {
+    e.preventDefault();
+    saveReport({
+      id: 'rep-' + Date.now(),
+      model: document.getElementById('rModel').value,
+      platform: document.getElementById('rPlatform').value,
+      price: Number(document.getElementById('rPrice').value || 0),
+      title: document.getElementById('rTitle').value.trim(),
+      url: document.getElementById('rUrl').value.trim(),
+      status: 'pending'
+    });
+    e.target.reset();
+    renderReports();
+  };
+  renderApprovedOnBoard();
+  renderReports();
+  apply();
+})();
+</script>
+</body>
+</html>
