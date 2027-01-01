@@ -111,7 +111,7 @@
 
   <nav class="tabs" role="tablist">
     <button class="tab active" data-tab="board">세대별 최저가 TOP 5</button>
-    <button class="tab" data-tab="report">제보 · 승인 <span id="reportBadge" class="badge badge-warn" style="margin-left:4px;">1</span></button>
+    <button class="tab" data-tab="report">제보 · 승인 <span id="reportBadge" class="badge badge-warn hidden" style="margin-left:4px;">0</span></button>
     <button class="tab" data-tab="shorts">숏폼</button>
     <button class="tab" data-tab="cost">비용 · 공개</button>
   </nav>
@@ -142,9 +142,10 @@
         <button class="chip" data-platform="바이버">바이버</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span class="caption">원문 보기는 외부 링크로 열려요. <strong>판매완료 처리 · 승인 · 반려 · 수정은 관리자(구글 계정) 전용</strong> 권한이에요.</span>
+        <span class="caption">원문 보기는 외부 링크로 열려요. <strong>판매완료 처리 · 승인 · 반려 · 수정은 관리자(haedalbono@gmail.com 이메일 로그인) 전용</strong> 권한이에요.</span>
         <span class="caption" aria-disabled="true">시세 새로고침 기능은 준비 중이에요.</span>
       </div>
+      <div id="boardMsg" class="caption" role="status" aria-live="polite"></div>
     </div>
 
     <div class="model-grid" id="modelGrid">
@@ -965,6 +966,20 @@
 
   <!-- TAB: VISITOR REPORT & ADMIN APPROVAL -->
   <section id="tab-report" class="card hidden">
+    <div id="adminAuthCard" style="background:var(--fill);border-radius:14px;padding:12px;margin-bottom:16px;">
+      <h2 style="font-size:15px;font-weight:800;margin-bottom:4px;">관리자 로그인</h2>
+      <p class="caption" style="margin-bottom:10px;"><strong>haedalbono@gmail.com</strong> 전용 이메일 매직링크 로그인 · 로그인하면 승인 · 반려 · 판매완료 처리를 할 수 있어요.</p>
+      <div id="adminLoginBox" style="display:flex;flex-direction:column;gap:8px;">
+        <input id="adminEmail" type="email" value="haedalbono@gmail.com" autocomplete="email" placeholder="관리자 이메일" style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+        <button id="sendMagicLinkBtn" type="button" class="btn btn-key" style="min-height:44px;">로그인 링크 보내기</button>
+        <div id="adminLoginMsg" class="caption" role="status" aria-live="polite"></div>
+      </div>
+      <div id="adminBar" class="hidden" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="badge badge-good">관리자 모드 ON · haedalbono@gmail.com</span>
+        <button id="logoutBtn" type="button" class="btn">로그아웃</button>
+      </div>
+    </div>
+
     <h2 style="font-size:16px;font-weight:800;margin-bottom:6px;">방문자 최저가 제보</h2>
     <p class="caption" style="margin-bottom:12px;">더 저렴한 매물이나 판매완료된 글이 있으면 아래로 제보해 주세요. <strong>관리자 승인</strong>을 거친 뒤에만 최저가 리스트가 교체돼요.</p>
     <form id="reportForm" style="display:flex;flex-direction:column;gap:8px;background:var(--fill);padding:12px;border-radius:14px;margin-bottom:18px;">
@@ -996,16 +1011,21 @@
           <option>바이버</option>
         </select>
       </div>
+      <select id="rYear" style="min-height:42px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
+        <option value="pre2020">연식: 2020년 미만</option>
+        <option value="2020plus">연식: 2020년 이상</option>
+      </select>
       <input id="rPrice" type="number" placeholder="가격 (원, 예: 24900000)" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
       <input id="rTitle" placeholder="매물 제목 · 연식 · 구성품" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
       <input id="rUrl" type="url" placeholder="원문 링크 (https://...)" required style="min-height:42px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;">
       <button type="submit" class="btn btn-key" style="min-height:44px;">제보 제출하기</button>
     </form>
+    <div id="reportMsg" class="caption" role="status" aria-live="polite" style="min-height:18px;margin-bottom:14px;"></div>
 
     <h2 style="font-size:16px;font-weight:800;margin-bottom:8px;">관리자 승인 대기함</h2>
     <div id="adminQueue" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
     <div class="empty">
-      <strong>외부 사이트 연동 팁:</strong> 실제 공개 사이트에서는 제보 폼만 <strong>Google Form/시트</strong> 또는 <strong>Supabase(무료)</strong>에 연결하면 방문자가 올린 링크가 실시간으로 쌓이고, 관리자 승인 후에만 보드가 교체돼요! (현재 화면은 바로 눌러 볼 수 있는 프로토타입이에요.)
+      <strong>실시간 연동 안내:</strong> 제보는 <strong>Supabase</strong>에 접수되고, <strong>관리자 승인</strong>을 거친 매물만 보드에 반영돼요. 판매완료 처리된 매물은 보드에서 즉시 숨겨집니다.
     </div>
   </section>
 
@@ -1045,8 +1065,16 @@
   </section>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function() {
+  'use strict';
+
+  var SUPABASE_URL = 'https://brwbzjsxgwoclwqsdmpz.supabase.co';
+  var SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_T2wZXoSMs7iZd7pajusCJg_HeLfkuCO';
+  var ADMIN_EMAIL = 'haedalbono@gmail.com';
+  var LIVE_SITE_URL = 'https://haedalbono-commits.github.io/watch-board/';
+
   var state = { brand: 'all', model: 'all', year: 'all', platform: 'all' };
   var SUB_MODELS = {
     omega: [
@@ -1078,16 +1106,80 @@
       { id: 'hc4', label: '하콘 4세대 (GMT)' }
     ]
   };
+  var MODEL_LABELS = {
+    po1: '플래닛오션 1세대',
+    po2: '플래닛오션 2세대',
+    po3s: '플래닛오션 3세대 39.5',
+    po3l: '플래닛오션 3세대 43.5',
+    po4: '플래닛오션 4세대',
+    jlc: '예거 리베르소 구썬문',
+    r116503: '롤렉스 데이토나 콤비 116503',
+    r116523: '롤렉스 데이토나 콤비 116523',
+    pb: '오메가 2254.50 (피터블레이크)',
+    ba: '오메가 브로드애로우 1957',
+    'sub-black': '롤렉스 서브마리너 스틸 블랙',
+    'sub-color': '롤렉스 서브마리너 스틸 컬러',
+    dj36: '롤렉스 데이저스트 36mm 스틸 쥬빌리',
+    dj41: '롤렉스 데이저스트 41mm 스틸 쥬빌리',
+    hc3: '론진 하이드로콘퀘스트 3세대',
+    hc4: '론진 하이드로콘퀘스트 4세대 (GMT)'
+  };
+
+  var sb = null;
+  try {
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+      });
+    }
+  } catch (e) {
+    sb = null;
+  }
+
+  var adminUser = null;
+  var activeDbRows = [];
+  var hiddenUrlSet = {};
+  var pendingSubs = [];
+  var queueErrorText = '';
+
+  function makeEl(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function safeHttpUrl(raw) {
+    var s = String(raw || '').trim();
+    if (!/^https?:\/\//i.test(s)) return '';
+    return s;
+  }
+
+  function normalizeUrl(raw) {
+    var s = String(raw || '').trim();
+    return s.replace(/\/+$/, '');
+  }
+
+  function formatPrice(value) {
+    var n = Number(value);
+    if (!isFinite(n)) n = 0;
+    return n.toLocaleString('ko-KR') + '원';
+  }
+
+  function isAdmin() {
+    return !!(adminUser && String(adminUser.email || '').toLowerCase() === ADMIN_EMAIL);
+  }
+
   function renderSubChips() {
     var box = document.getElementById('subModelChips');
     var list = SUB_MODELS[state.brand];
     if (!list) {
       box.classList.add('hidden');
-      box.innerHTML = '';
+      box.textContent = '';
       return;
     }
     box.classList.remove('hidden');
-    box.innerHTML = '';
+    box.textContent = '';
     list.forEach(function(item) {
       var b = document.createElement('button');
       b.className = 'chip' + (state.model === item.id ? ' active' : '');
@@ -1100,8 +1192,6 @@
       box.appendChild(b);
     });
   }
-  function isSold(id) { try { return localStorage.getItem('wb_sold:' + id) === '1'; } catch(e) { return false; } }
-  function setSold(id, v) { try { if (v) localStorage.setItem('wb_sold:' + id, '1'); else localStorage.removeItem('wb_sold:' + id); } catch(e) {} }
 
   function parsePrice(row) {
     var el = row.querySelector('.price');
@@ -1110,6 +1200,13 @@
     if (/평균/.test(txt)) return -1;
     var digits = txt.replace(/[^0-9]/g, '');
     return digits ? parseInt(digits, 10) : 999999999;
+  }
+
+  function rawPriceKrw(row) {
+    var el = row.querySelector('.price');
+    if (!el) return 0;
+    var digits = (el.textContent || '').replace(/[^0-9]/g, '');
+    return digits ? parseInt(digits, 10) : 0;
   }
 
   function ensureYearTag(row) {
@@ -1150,33 +1247,31 @@
       var matchedCount = 0;
       rows.forEach(function(row) {
         ensureYearTag(row);
-        var p = row.getAttribute('data-platform');
-        var id = row.getAttribute('data-id');
-        var sold = isSold(id);
-        row.classList.toggle('sold', sold);
-        var btn = row.querySelector('[data-sold]');
-        if (btn) btn.textContent = sold ? '복구하기' : '판매완료 처리';
 
+        if (row.getAttribute('data-sold-out') === '1') {
+          row.classList.add('hidden');
+          return;
+        }
+
+        var p = row.getAttribute('data-platform');
         var showPlat = (state.platform === 'all' || p === state.platform);
         var y = row.getAttribute('data-year') || 'pre2020';
         var showYear = (state.year === 'all' || y === state.year);
         var isRef = parsePrice(row) < 0;
 
-        if (!sold) active++;
+        active++;
 
         var visible = showPlat && showYear;
-        if (visible && !sold && !isRef) {
+        if (visible && !isRef) {
           matchedCount++;
-          if (state.year !== 'all' && matchedCount > 5) {
-            visible = false;
-          } else if (state.year === 'all' && matchedCount > 5) {
+          if (matchedCount > 5) {
             visible = false;
           }
         }
         row.classList.toggle('hidden', !visible);
 
         var rankEl = row.querySelector('.rank');
-        if (visible && !isRef && !sold) {
+        if (visible && !isRef) {
           if (rankEl) rankEl.textContent = '#' + rankIdx++;
           shownCount++;
         } else if (visible && isRef && rankEl) {
@@ -1199,6 +1294,572 @@
       }
     });
     document.getElementById('statActive').textContent = active + '건';
+  }
+
+  function getRowUrl(row) {
+    var a = row.querySelector('a[href]');
+    if (a) return a.getAttribute('href') || '';
+    return row.getAttribute('data-url') || '';
+  }
+
+  function normalizeSoldButtons() {
+    var grid = document.getElementById('modelGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.listing-row').forEach(function(row) {
+      var id = row.getAttribute('data-id') || '';
+      var btn = row.querySelector('[data-sold]');
+      if (!btn) {
+        var legacy = row.querySelector('.mark-sold');
+        if (legacy) {
+          legacy.setAttribute('data-sold', id);
+          legacy.classList.remove('btn-ghost', 'mark-sold');
+          legacy.setAttribute('type', 'button');
+          btn = legacy;
+        }
+      }
+      if (!btn) return;
+      btn.setAttribute('type', 'button');
+      var priceEl = row.querySelector('.price');
+      var isRefPrice = priceEl && /평균/.test(priceEl.textContent || '');
+      btn.textContent = isRefPrice ? '숨기기' : '판매완료 처리';
+    });
+  }
+
+  function syncAdminControls() {
+    var admin = isAdmin();
+    document.querySelectorAll('#modelGrid .listing-row').forEach(function(row) {
+      var actions = row.querySelector('.l-actions');
+      var btn = row.querySelector('[data-sold]');
+      if (!actions || !btn) return;
+      var tag = actions.querySelector('.admin-only-tag');
+      if (admin) {
+        btn.classList.remove('hidden');
+        btn.disabled = false;
+        if (tag && tag.parentNode) tag.parentNode.removeChild(tag);
+      } else {
+        btn.classList.add('hidden');
+        btn.disabled = true;
+        if (!tag) {
+          tag = document.createElement('span');
+          tag.className = 'badge badge-neutral admin-only-tag';
+          tag.textContent = '관리자 전용';
+          actions.appendChild(tag);
+        }
+      }
+    });
+  }
+
+  function setBoardMsg(text, isError) {
+    var el = document.getElementById('boardMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = isError ? 'var(--warn)' : 'var(--ink-2)';
+  }
+
+  function setFormMsg(text, isError) {
+    var el = document.getElementById('reportMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = isError ? 'var(--warn)' : 'var(--good)';
+  }
+
+  function setLoginMsg(text, isError) {
+    var el = document.getElementById('adminLoginMsg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.style.color = isError ? 'var(--warn)' : 'var(--ink-2)';
+  }
+
+  function removeRowFromBoard(row, url) {
+    var norm = normalizeUrl(url || getRowUrl(row));
+    if (norm) hiddenUrlSet[norm] = true;
+    if (row.parentNode) row.parentNode.removeChild(row);
+    apply();
+  }
+
+  function markRowSold(btn) {
+    if (!isAdmin() || !sb) return;
+    var row = btn.closest('.listing-row');
+    if (!row) return;
+    if (btn.getAttribute('data-busy') === '1') return;
+    var dbId = row.getAttribute('data-db-id');
+    var url = getRowUrl(row);
+    var prevLabel = btn.textContent;
+
+    btn.setAttribute('data-busy', '1');
+    btn.disabled = true;
+    btn.textContent = '처리 중...';
+    setBoardMsg('', false);
+
+    var request;
+    if (dbId) {
+      request = sb.from('watch_listings')
+        .update({ status: 'sold', updated_at: new Date().toISOString() })
+        .eq('id', dbId)
+        .select('id');
+    } else {
+      if (!safeHttpUrl(url)) {
+        btn.removeAttribute('data-busy');
+        btn.disabled = false;
+        btn.textContent = prevLabel;
+        setBoardMsg('원문 링크가 없어 판매완료 처리할 수 없어요.', true);
+        return;
+      }
+      var card = row.closest('.model-card');
+      var modelId = card ? (card.getAttribute('data-model') || '') : '';
+      var titleEl = row.querySelector('.l-title');
+      var titleText = titleEl ? String(titleEl.textContent || '').trim() : '';
+      var payload = {
+        model_id: modelId,
+        year_bucket: row.getAttribute('data-year') === '2020plus' ? '2020plus' : 'pre2020',
+        platform: row.getAttribute('data-platform') || '',
+        title: titleText || ((MODEL_LABELS[modelId] || modelId) + ' 매물'),
+        price_krw: rawPriceKrw(row),
+        url: url,
+        is_reference: parsePrice(row) < 0,
+        status: 'sold'
+      };
+      request = sb.from('watch_listings').insert(payload).select('id');
+    }
+
+    request.then(function(res) {
+      if (res && res.error) throw res.error;
+      if (!res || !res.data || !res.data.length) throw new Error('관리자 권한을 확인하지 못했어요.');
+      if (dbId) {
+        activeDbRows = activeDbRows.filter(function(x) { return String(x.id) !== String(dbId); });
+      }
+      removeRowFromBoard(row, url);
+      setBoardMsg('판매완료로 처리했어요. 보드에서 숨겼습니다.', false);
+    }).catch(function(err) {
+      btn.removeAttribute('data-busy');
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+      setBoardMsg('판매완료 처리에 실패했어요: ' + ((err && err.message) || '잠시 후 다시 시도해 주세요.'), true);
+    });
+  }
+
+  function buildDbRow(item, url, yearBucket, platform) {
+    var row = document.createElement('div');
+    row.className = 'listing-row db-listing';
+    row.setAttribute('data-id', 'db-' + String(item.id));
+    row.setAttribute('data-db-id', String(item.id));
+    row.setAttribute('data-platform', platform);
+    row.setAttribute('data-year', yearBucket);
+    row.setAttribute('data-url', url);
+
+    var top = makeEl('div', 'listing-top');
+    var topLeft = makeEl('div');
+    var rank = makeEl('span', 'rank', '#');
+    var platBadge = makeEl('span', 'badge badge-neutral', platform || '제보');
+    topLeft.appendChild(rank);
+    topLeft.appendChild(platBadge);
+    if (item.is_reference) {
+      topLeft.appendChild(makeEl('span', 'badge badge-good', '참고'));
+    }
+    var priceText = item.is_reference ? ('평균 ' + formatPrice(item.price_krw)) : formatPrice(item.price_krw);
+    var priceEl = makeEl('div', 'price', priceText);
+    top.appendChild(topLeft);
+    top.appendChild(priceEl);
+
+    var titleEl = makeEl('div', 'l-title', item.title || '');
+
+    var actions = makeEl('div', 'l-actions');
+    var btnRow = makeEl('div', 'btn-row');
+    var a = document.createElement('a');
+    a.className = 'btn btn-key';
+    a.setAttribute('href', url);
+    a.setAttribute('target', '_blank');
+    a.setAttribute('rel', 'noopener noreferrer');
+    a.textContent = '원문 보기';
+    btnRow.appendChild(a);
+    var soldBtn = document.createElement('button');
+    soldBtn.className = 'btn';
+    soldBtn.setAttribute('type', 'button');
+    soldBtn.setAttribute('data-sold', 'db-' + String(item.id));
+    soldBtn.textContent = item.is_reference ? '숨기기' : '판매완료 처리';
+    actions.appendChild(btnRow);
+    actions.appendChild(soldBtn);
+
+    row.appendChild(top);
+    row.appendChild(titleEl);
+    row.appendChild(actions);
+    return row;
+  }
+
+  function mergeActiveListings(items) {
+    var grid = document.getElementById('modelGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.db-listing').forEach(function(el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+
+    var cardByModel = {};
+    grid.querySelectorAll('.model-card').forEach(function(card) {
+      cardByModel[card.getAttribute('data-model')] = card;
+    });
+
+    var seenUrls = {};
+    grid.querySelectorAll('.listing-row:not(.db-listing)').forEach(function(row) {
+      if (row.getAttribute('data-sold-out') === '1') return;
+      var u = normalizeUrl(getRowUrl(row));
+      if (u) seenUrls[u] = true;
+    });
+
+    (items || []).forEach(function(item) {
+      if (!item || item.status !== 'active' || !item.id) return;
+      var card = cardByModel[String(item.model_id || '')];
+      if (!card) return;
+      var url = safeHttpUrl(item.url);
+      if (!url) return;
+      var norm = normalizeUrl(url);
+      if (!norm || seenUrls[norm] || hiddenUrlSet[norm]) return;
+      var yearBucket = item.year_bucket === '2020plus' ? '2020plus' : 'pre2020';
+      var platform = String(item.platform || '');
+      var listEl = card.querySelector('.listing-list');
+      if (!listEl) {
+        listEl = document.createElement('div');
+        listEl.className = 'listing-list';
+        card.appendChild(listEl);
+      }
+      listEl.appendChild(buildDbRow(item, url, yearBucket, platform));
+      seenUrls[norm] = true;
+    });
+
+    syncAdminControls();
+    apply();
+  }
+
+  function hideStaticRowsByUrl() {
+    var grid = document.getElementById('modelGrid');
+    if (!grid) return;
+    grid.querySelectorAll('.listing-row:not(.db-listing)').forEach(function(row) {
+      var u = normalizeUrl(getRowUrl(row));
+      if (u && hiddenUrlSet[u]) {
+        row.setAttribute('data-sold-out', '1');
+        row.classList.add('hidden');
+      }
+    });
+  }
+
+  function loadSoldRemovedUrls() {
+    if (!sb) return Promise.resolve();
+    return sb.from('watch_listings')
+      .select('url,status')
+      .in('status', ['sold', 'removed'])
+      .then(function(res) {
+        if (res && res.error) return;
+        hiddenUrlSet = {};
+        (res.data || []).forEach(function(item) {
+          var u = normalizeUrl(item && item.url);
+          if (u) hiddenUrlSet[u] = true;
+        });
+        hideStaticRowsByUrl();
+        apply();
+      }).catch(function() {});
+  }
+
+  function loadActiveListings() {
+    if (!sb) return Promise.resolve();
+    return sb.from('watch_listings')
+      .select('id,model_id,year_bucket,platform,title,price_krw,url,is_reference,status')
+      .eq('status', 'active')
+      .order('price_krw', { ascending: true })
+      .then(function(res) {
+        if (res && res.error) {
+          setBoardMsg('실시간 매물을 불러오지 못했어요. 기본 매물은 그대로 볼 수 있어요.', true);
+          return;
+        }
+        activeDbRows = res.data || [];
+        mergeActiveListings(activeDbRows);
+      }).catch(function() {
+        setBoardMsg('실시간 매물을 불러오지 못했어요. 기본 매물은 그대로 볼 수 있어요.', true);
+      });
+  }
+
+  function updateReportBadge() {
+    var badge = document.getElementById('reportBadge');
+    if (!badge) return;
+    if (!isAdmin()) {
+      badge.textContent = '0';
+      badge.classList.add('hidden');
+      return;
+    }
+    var pending = pendingSubs.length;
+    badge.textContent = String(pending);
+    badge.classList.toggle('hidden', pending === 0);
+  }
+
+  function buildSubmissionBox(sub) {
+    var box = makeEl('div', 'listing-row');
+
+    var top = makeEl('div', 'listing-top');
+    var topLeft = makeEl('div');
+    topLeft.appendChild(makeEl('span', 'badge badge-warn', '승인 대기'));
+    topLeft.appendChild(makeEl('span', 'badge badge-neutral', sub.platform || ''));
+    var yr = makeEl('span', 'badge ' + (sub.year_bucket === '2020plus' ? 'badge-good' : 'badge-neutral'),
+      sub.year_bucket === '2020plus' ? '2020+' : '~2019');
+    topLeft.appendChild(yr);
+    var priceEl = makeEl('div', 'price', formatPrice(sub.price_krw));
+    top.appendChild(topLeft);
+    top.appendChild(priceEl);
+
+    var modelLine = makeEl('div', 'caption', '모델: ' + (MODEL_LABELS[sub.model_id] || String(sub.model_id || '')));
+
+    var noteText = String(sub.note || '').trim();
+    var titleEl = makeEl('div', 'l-title', noteText || '(제목 없음)');
+
+    var linkWrap = makeEl('div', 'caption');
+    linkWrap.style.wordBreak = 'break-all';
+    var url = safeHttpUrl(sub.url);
+    if (url) {
+      var a = document.createElement('a');
+      a.setAttribute('href', url);
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+      a.style.color = 'var(--accent)';
+      a.style.wordBreak = 'break-all';
+      a.textContent = url;
+      linkWrap.appendChild(a);
+    } else {
+      linkWrap.textContent = String(sub.url || '');
+    }
+
+    var btns = makeEl('div', 'btn-row');
+    var approveBtn = makeEl('button', 'btn btn-key', '승인');
+    approveBtn.setAttribute('type', 'button');
+    approveBtn.setAttribute('data-approve', String(sub.id));
+    var rejectBtn = makeEl('button', 'btn', '반려');
+    rejectBtn.setAttribute('type', 'button');
+    rejectBtn.setAttribute('data-reject', String(sub.id));
+    btns.appendChild(approveBtn);
+    btns.appendChild(rejectBtn);
+
+    box.appendChild(top);
+    box.appendChild(modelLine);
+    box.appendChild(titleEl);
+    box.appendChild(linkWrap);
+    box.appendChild(btns);
+    return box;
+  }
+
+  function renderAdminQueue(errorText) {
+    var q = document.getElementById('adminQueue');
+    if (!q) return;
+    if (errorText !== undefined) queueErrorText = errorText || '';
+    q.textContent = '';
+    updateReportBadge();
+
+    if (!isAdmin()) {
+      q.appendChild(makeEl('div', 'empty', '관리자 전용 · 관리자 로그인 후 승인 대기 제보를 확인하고 승인 · 반려할 수 있어요.'));
+      return;
+    }
+    if (queueErrorText) {
+      var errNode = makeEl('div', 'empty', queueErrorText);
+      errNode.style.color = 'var(--warn)';
+      q.appendChild(errNode);
+    }
+    if (!pendingSubs.length) {
+      if (!queueErrorText) q.appendChild(makeEl('div', 'empty', '승인 대기 중인 제보가 없어요.'));
+      return;
+    }
+    pendingSubs.forEach(function(sub) {
+      q.appendChild(buildSubmissionBox(sub));
+    });
+  }
+
+  function loadPendingSubmissions() {
+    if (!sb || !isAdmin()) {
+      pendingSubs = [];
+      queueErrorText = '';
+      renderAdminQueue();
+      return Promise.resolve();
+    }
+    return sb.from('watch_submissions')
+      .select('id,model_id,year_bucket,platform,price_krw,url,note,status,created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .then(function(res) {
+        if (res && res.error) {
+          pendingSubs = [];
+          renderAdminQueue('승인 대기 목록을 불러오지 못했어요: ' + (res.error.message || '잠시 후 다시 시도해 주세요.'));
+          return;
+        }
+        pendingSubs = res.data || [];
+        renderAdminQueue('');
+      }).catch(function() {
+        pendingSubs = [];
+        renderAdminQueue('승인 대기 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      });
+  }
+
+  function handleApprove(btn) {
+    if (!isAdmin() || !sb || btn.disabled) return;
+    var id = btn.getAttribute('data-approve');
+    var matches = pendingSubs.filter(function(s) { return String(s.id) === String(id); });
+    var sub = matches.length ? matches[0] : null;
+    if (!sub) return;
+
+    btn.disabled = true;
+    btn.textContent = '승인 중...';
+
+    if (!safeHttpUrl(sub.url)) {
+      renderAdminQueue('원문 링크가 올바른 http(s) 주소가 아니어서 승인할 수 없어요.');
+      return;
+    }
+    var noteText = String(sub.note || '').trim();
+    var modelLabel = MODEL_LABELS[sub.model_id] || String(sub.model_id || '');
+    var listing = {
+      model_id: String(sub.model_id || ''),
+      year_bucket: sub.year_bucket === '2020plus' ? '2020plus' : 'pre2020',
+      platform: String(sub.platform || ''),
+      title: noteText || (modelLabel + ' · ' + String(sub.platform || '') + ' 제보 매물'),
+      price_krw: Number(sub.price_krw) || 0,
+      url: String(sub.url || ''),
+      is_reference: false,
+      status: 'active'
+    };
+
+    var insertedId = null;
+    sb.from('watch_listings').insert(listing).select('id').then(function(res) {
+      if (res && res.error) throw res.error;
+      if (!res || !res.data || !res.data.length) throw new Error('매물 등록 권한을 확인하지 못했어요.');
+      insertedId = res.data[0].id;
+      return sb.from('watch_submissions')
+        .update({ status: 'approved', reviewed_at: new Date().toISOString() })
+        .eq('id', sub.id)
+        .select('id');
+    }).then(function(res) {
+      if (res && res.error) throw res.error;
+      if (!res || !res.data || !res.data.length) throw new Error('제보 상태를 업데이트하지 못했어요.');
+      queueErrorText = '';
+      return Promise.all([loadActiveListings(), loadPendingSubmissions()]);
+    }).catch(function(err) {
+      if (insertedId) {
+        sb.from('watch_listings').delete().eq('id', insertedId).then(function() {}, function() {});
+      }
+      renderAdminQueue('승인 처리에 실패했어요: ' + ((err && err.message) || '잠시 후 다시 시도해 주세요.'));
+    });
+  }
+
+  function handleReject(btn) {
+    if (!isAdmin() || !sb || btn.disabled) return;
+    var id = btn.getAttribute('data-reject');
+    var matches = pendingSubs.filter(function(s) { return String(s.id) === String(id); });
+    var sub = matches.length ? matches[0] : null;
+    if (!sub) return;
+
+    btn.disabled = true;
+    btn.textContent = '반려 중...';
+
+    sb.from('watch_submissions')
+      .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
+      .eq('id', sub.id)
+      .select('id')
+      .then(function(res) {
+        if (res && res.error) throw res.error;
+        if (!res || !res.data || !res.data.length) throw new Error('제보 상태를 업데이트하지 못했어요.');
+        queueErrorText = '';
+        return loadPendingSubmissions();
+      }).catch(function(err) {
+        renderAdminQueue('반려 처리에 실패했어요: ' + ((err && err.message) || '잠시 후 다시 시도해 주세요.'));
+      });
+  }
+
+  function sendMagicLink() {
+    var emailInput = document.getElementById('adminEmail');
+    var btn = document.getElementById('sendMagicLinkBtn');
+    if (!btn || !emailInput) return;
+    if (!sb) {
+      setLoginMsg('실시간 로그인 서비스를 불러오지 못했어요. 새로고침 후 다시 시도해 주세요.', true);
+      return;
+    }
+    var email = String(emailInput.value || '').trim().toLowerCase();
+    if (email !== ADMIN_EMAIL) {
+      setLoginMsg('관리자 계정(' + ADMIN_EMAIL + ')으로만 로그인할 수 있어요.', true);
+      return;
+    }
+    if (btn.disabled) return;
+    btn.disabled = true;
+    btn.textContent = '보내는 중...';
+    setLoginMsg('로그인 링크를 요청하고 있어요...', false);
+
+    sb.auth.signInWithOtp({
+      email: ADMIN_EMAIL,
+      options: { emailRedirectTo: LIVE_SITE_URL }
+    }).then(function(res) {
+      btn.disabled = false;
+      btn.textContent = '로그인 링크 보내기';
+      if (res && res.error) {
+        setLoginMsg('로그인 링크 발송 실패: ' + (res.error.message || '잠시 후 다시 시도해 주세요.'), true);
+        return;
+      }
+      setLoginMsg('메일함(' + ADMIN_EMAIL + ')에서 로그인 링크를 눌러 주세요!', false);
+    }).catch(function(err) {
+      btn.disabled = false;
+      btn.textContent = '로그인 링크 보내기';
+      setLoginMsg('로그인 링크 발송 실패: ' + ((err && err.message) || '잠시 후 다시 시도해 주세요.'), true);
+    });
+  }
+
+  function applyAuthState(session) {
+    var user = session && session.user ? session.user : null;
+    var email = user && user.email ? String(user.email).toLowerCase() : '';
+    adminUser = (email === ADMIN_EMAIL) ? user : null;
+
+    var loginBox = document.getElementById('adminLoginBox');
+    var adminBar = document.getElementById('adminBar');
+    if (loginBox && adminBar) {
+      if (adminUser) {
+        loginBox.classList.add('hidden');
+        adminBar.classList.remove('hidden');
+      } else {
+        loginBox.classList.remove('hidden');
+        adminBar.classList.add('hidden');
+      }
+    }
+
+    syncAdminControls();
+
+    if (adminUser) {
+      loadSoldRemovedUrls()
+        .then(function() { return loadActiveListings(); })
+        .then(function() { return loadPendingSubmissions(); });
+    } else {
+      pendingSubs = [];
+      queueErrorText = '';
+      renderAdminQueue();
+      loadActiveListings();
+    }
+  }
+
+  function checkAuthRedirectError() {
+    try {
+      var combined = (window.location.hash || '') + '&' + (window.location.search || '');
+      var m = /error_description=([^&]+)/.exec(combined);
+      if (m) {
+        var decoded = decodeURIComponent(m[1].replace(/\+/g, ' '));
+        setLoginMsg('로그인 링크 처리에 실패했어요: ' + decoded, true);
+      }
+    } catch (e) {}
+  }
+
+  function initSupabase() {
+    if (!sb) {
+      setLoginMsg('실시간 로그인 서비스를 불러오지 못했어요. 매물 보드는 그대로 이용할 수 있어요.', true);
+      renderAdminQueue();
+      syncAdminControls();
+      return;
+    }
+    checkAuthRedirectError();
+    sb.auth.getSession().then(function(res) {
+      var session = res && res.data ? res.data.session : null;
+      applyAuthState(session);
+    }).catch(function() {
+      applyAuthState(null);
+    });
+    sb.auth.onAuthStateChange(function(event, session) {
+      setTimeout(function() { applyAuthState(session); }, 0);
+    });
   }
 
   document.querySelectorAll('[data-brand]').forEach(function(ch) {
@@ -1230,13 +1891,6 @@
       apply();
     };
   });
-  document.querySelectorAll('[data-sold]').forEach(function(btn) {
-    btn.onclick = function() {
-      var id = btn.getAttribute('data-sold');
-      setSold(id, !isSold(id));
-      apply();
-    };
-  });
   document.querySelectorAll('.tab').forEach(function(t) {
     t.onclick = function() {
       var target = t.getAttribute('data-tab');
@@ -1249,146 +1903,132 @@
     };
   });
 
-  // Visitor Report & Admin Approval Queue
-  var MODEL_LABELS = {
-    po1: '플래닛오션 1세대',
-    po2: '플래닛오션 2세대',
-    po3s: '플래닛오션 3세대 39.5',
-    po3l: '플래닛오션 3세대 43.5',
-    po4: '플래닛오션 4세대',
-    jlc: '예거 리베르소 구썬문',
-    r116503: '롤렉스 데이토나 콤비 116503',
-    r116523: '롤렉스 데이토나 콤비 116523',
-    pb: '오메가 2254.50 (피터블레이크)',
-    ba: '오메가 브로드애로우 1957',
-    'sub-black': '롤렉스 서브마리너 스틸 블랙',
-    'sub-color': '롤렉스 서브마리너 스틸 컬러',
-    dj36: '롤렉스 데이저스트 36mm 스틸 쥬빌리',
-    dj41: '롤렉스 데이저스트 41mm 스틸 쥬빌리',
-    hc3: '론진 하이드로콘퀘스트 3세대',
-    hc4: '론진 하이드로콘퀘스트 4세대 (GMT)'
-  };
-  var MODEL_IDX = { po1: 0, po2: 1, po3s: 2, po3l: 3, po4: 4, jlc: 5, r116503: 6, r116523: 7, pb: 8, ba: 9, 'sub-black': 10, 'sub-color': 11, dj36: 12, dj41: 13, hc3: 14, hc4: 15 };
-  var SAMPLE_REPORTS = [
-    {
-      id: 'rep-sample-1',
-      model: 'r116503',
-      platform: '당근마켓',
-      price: 24900000,
-      title: '[샘플 제보] 데이토나 116503 콤비 (승인·반려 흐름 테스트용)',
-      url: 'https://www.daangn.com/kr/search/buy-sell/?q=116503',
-      status: 'pending'
-    }
-  ];
-  function getReports() {
-    var out = [];
-    for (var i = 0; i < localStorage.length; i++) {
-      var k = localStorage.key(i);
-      if (k && k.indexOf('wb_rep:') === 0) {
-        try { var v = JSON.parse(localStorage.getItem(k)); if (v) out.push(v); } catch(e) {}
-      }
-    }
-    SAMPLE_REPORTS.forEach(function(sr) {
-      var exists = out.some(function(x) { return x.id === sr.id; });
-      if (!exists) out.push(sr);
-    });
-    return out;
-  }
-  function saveReport(r) {
-    try { localStorage.setItem('wb_rep:' + r.id, JSON.stringify(r)); } catch(e) {}
-  }
-  function escText(s) {
-    return String(s || '').replace(/[&<>"']/g, function(c) {
-      return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c];
+  var grid = document.getElementById('modelGrid');
+  if (grid) {
+    grid.addEventListener('click', function(ev) {
+      var target = ev.target;
+      var btn = target && target.closest ? target.closest('[data-sold]') : null;
+      if (!btn || !grid.contains(btn)) return;
+      ev.preventDefault();
+      if (!isAdmin()) return;
+      markRowSold(btn);
     });
   }
-  function renderReports() {
-    var list = getReports();
-    var pending = list.filter(function(x) { return x.status === 'pending'; }).length;
-    var badge = document.getElementById('reportBadge');
-    badge.textContent = pending;
-    badge.classList.toggle('hidden', pending === 0);
 
-    var q = document.getElementById('adminQueue');
-    q.innerHTML = '';
-    if (list.length === 0) {
-      q.innerHTML = '<div class="empty">아직 접수된 제보가 없어요.</div>';
-      return;
-    }
-    list.forEach(function(r) {
-      var box = document.createElement('div');
-      box.className = 'listing-row';
-      var stBadge = r.status === 'approved' ? '<span class="badge badge-good">승인 · 반영됨</span>' :
-                    (r.status === 'rejected' ? '<span class="badge badge-neutral">반려됨</span>' : '<span class="badge badge-warn">승인 대기</span>');
-      var html = '<div class="listing-top"><div>' + stBadge + ' <span class="badge badge-neutral">' + escText(r.platform) + '</span> <span class="caption">' + escText(MODEL_LABELS[r.model] || r.model) + '</span></div><div class="price">' + Number(r.price || 0).toLocaleString('ko-KR') + '원</div></div>' +
-        '<div class="l-title">' + escText(r.title) + '</div>' +
-        '<div class="caption" style="word-break:break-all;">' + escText(r.url) + '</div>';
-      if (r.status === 'pending') {
-        html += '<div class="btn-row"><button class="btn btn-key" data-approve="' + escText(r.id) + '">승인 · 리스트 반영</button><button class="btn" data-reject="' + escText(r.id) + '">반려</button></div>';
+  var adminQueueEl = document.getElementById('adminQueue');
+  if (adminQueueEl) {
+    adminQueueEl.addEventListener('click', function(ev) {
+      var target = ev.target;
+      if (!target || !target.closest) return;
+      var approveBtn = target.closest('[data-approve]');
+      if (approveBtn) {
+        handleApprove(approveBtn);
+        return;
       }
-      box.innerHTML = html;
-      q.appendChild(box);
-    });
-    q.querySelectorAll('[data-approve]').forEach(function(btn) {
-      btn.onclick = function() {
-        var id = btn.getAttribute('data-approve');
-        var item = getReports().find(function(x) { return x.id === id; });
-        if (!item) return;
-        item.status = 'approved';
-        saveReport(item);
-        renderApprovedOnBoard();
-        renderReports();
-      };
-    });
-    q.querySelectorAll('[data-reject]').forEach(function(btn) {
-      btn.onclick = function() {
-        var id = btn.getAttribute('data-reject');
-        var item = getReports().find(function(x) { return x.id === id; });
-        if (!item) return;
-        item.status = 'rejected';
-        saveReport(item);
-        renderReports();
-      };
+      var rejectBtn = target.closest('[data-reject]');
+      if (rejectBtn) {
+        handleReject(rejectBtn);
+      }
     });
   }
-  function renderApprovedOnBoard() {
-    document.querySelectorAll('.rep-injected').forEach(function(el) { el.remove(); });
-    var cards = document.querySelectorAll('.model-card');
-    getReports().filter(function(r) { return r.status === 'approved'; }).forEach(function(r) {
-      var idx = MODEL_IDX[r.model];
-      if (idx === undefined || !cards[idx]) return;
-      var listEl = cards[idx].querySelector('.listing-list');
-      if (!listEl) {
-        listEl = document.createElement('div');
-        listEl.className = 'listing-list';
-        cards[idx].appendChild(listEl);
+
+  var sendBtn = document.getElementById('sendMagicLinkBtn');
+  if (sendBtn) sendBtn.addEventListener('click', sendMagicLink);
+  var adminEmailInput = document.getElementById('adminEmail');
+  if (adminEmailInput) {
+    adminEmailInput.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        sendMagicLink();
       }
-      var row = document.createElement('div');
-      row.className = 'listing-row rep-injected';
-      row.setAttribute('data-platform', r.platform);
-      row.innerHTML = '<div class="listing-top"><div><span class="rank">제보</span><span class="badge badge-good">승인됨</span> <span class="badge badge-neutral">' + escText(r.platform) + '</span></div><div class="price">' + Number(r.price || 0).toLocaleString('ko-KR') + '원</div></div>' +
-        '<div class="l-title">' + escText(r.title) + '</div>' +
-        '<div class="caption" style="word-break:break-all;">제보 링크: ' + escText(r.url) + '</div>';
-      listEl.insertBefore(row, listEl.firstChild);
     });
   }
-  document.getElementById('reportForm').onsubmit = function(e) {
-    e.preventDefault();
-    saveReport({
-      id: 'rep-' + Date.now(),
-      model: document.getElementById('rModel').value,
-      platform: document.getElementById('rPlatform').value,
-      price: Number(document.getElementById('rPrice').value || 0),
-      title: document.getElementById('rTitle').value.trim(),
-      url: document.getElementById('rUrl').value.trim(),
-      status: 'pending'
+  var logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.addEventListener('click', function() {
+      if (!sb) return;
+      logoutBtn.disabled = true;
+      sb.auth.signOut().then(function() {
+        logoutBtn.disabled = false;
+        setLoginMsg('로그아웃했어요. 방문자 모드로 전환됩니다.', false);
+      }).catch(function() {
+        logoutBtn.disabled = false;
+      });
     });
-    e.target.reset();
-    renderReports();
-  };
-  renderApprovedOnBoard();
-  renderReports();
+  }
+
+  var reportForm = document.getElementById('reportForm');
+  if (reportForm) {
+    reportForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var form = ev.currentTarget;
+      var submitBtn = form.querySelector('button[type="submit"]');
+      if (!sb) {
+        setFormMsg('지금은 실시간 제보 접수를 이용할 수 없어요. 잠시 후 다시 시도해 주세요.', true);
+        return;
+      }
+      if (submitBtn && submitBtn.disabled) return;
+
+      var modelId = document.getElementById('rModel').value;
+      var yearBucket = document.getElementById('rYear').value === '2020plus' ? '2020plus' : 'pre2020';
+      var platform = document.getElementById('rPlatform').value;
+      var priceVal = Number(document.getElementById('rPrice').value || 0);
+      var titleText = String(document.getElementById('rTitle').value || '').trim();
+      var url = String(document.getElementById('rUrl').value || '').trim();
+
+      if (!titleText || !url || !isFinite(priceVal) || priceVal <= 0) {
+        setFormMsg('가격과 매물 정보를 모두 입력해 주세요.', true);
+        return;
+      }
+      if (!safeHttpUrl(url)) {
+        setFormMsg('원문 링크는 https:// 또는 http:// 주소를 입력해 주세요.', true);
+        return;
+      }
+
+      var payload = {
+        model_id: modelId,
+        year_bucket: yearBucket,
+        platform: platform,
+        price_krw: Math.round(priceVal),
+        url: url,
+        note: titleText,
+        status: 'pending'
+      };
+
+      var oldLabel = submitBtn ? submitBtn.textContent : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '접수 중...';
+      }
+      setFormMsg('', false);
+
+      sb.from('watch_submissions').insert(payload).then(function(res) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldLabel;
+        }
+        if (res && res.error) {
+          setFormMsg('제보 접수에 실패했어요: ' + (res.error.message || '잠시 후 다시 시도해 주세요.'), true);
+          return;
+        }
+        form.reset();
+        setFormMsg('제보가 접수되었어요! 관리자 승인 후 보드에 반영됩니다.', false);
+        if (isAdmin()) loadPendingSubmissions();
+      }).catch(function(err) {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = oldLabel;
+        }
+        setFormMsg('제보 접수에 실패했어요: ' + ((err && err.message) || '잠시 후 다시 시도해 주세요.'), true);
+      });
+    });
+  }
+
+  normalizeSoldButtons();
+  syncAdminControls();
+  renderAdminQueue();
   apply();
+  initSupabase();
 })();
 </script>
 </body>
